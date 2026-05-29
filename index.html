@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Interativo de Cross-sell - CS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        body {
+            background-color: #111827;
+            color: #F3F4F6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden border-t-4 border-orange-500">
+
+    <!-- Chosen Palette: Dark Mode with Orange Accents (#111827 background, #f97316 primary accent, #F3F4F6 text) -->
+    
+    <!-- Application Structure Plan: The SPA uses a modern dashboard layout with a persistent left sidebar for navigation and a main content area. This structure allows CS agents to quickly jump between product details, CRM processes, sales arguments, and support without losing context or scrolling through a long document. The information is chunked into logical, task-oriented views. The "Suporte" section highlighted in the source is given its own prominent tab. -->
+    
+    <!-- Visualization & Content Choices: 
+         - Report Info: Product values & Tráfego Pago comparison -> Goal: Compare -> Viz: Bar Chart (Chart.js) -> Interaction: Hover tooltips -> Justification: Visually proves the cost-benefit of Vitrine G30 against traditional ads.
+         - Report Info: CRM Step-by-Step -> Goal: Organize/Process -> Viz: Interactive Accordion list -> Interaction: Click to expand steps -> Justification: Keeps the UI clean while allowing deep-dives into operational steps.
+         - Report Info: Sales Arguments -> Goal: Inform -> Viz: Flashcard/Accordion grid -> Interaction: Toggle answers -> Justification: Mimics a quick-reference FAQ during live calls.
+         - Library/Method: Chart.js for charts, Tailwind+Vanilla JS for structural interactions.
+    -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <aside class="w-64 bg-gray-800 border-r border-gray-700 flex flex-col flex-shrink-0 z-10 shadow-[4px_0_24px_rgba(249,115,22,0.1)]">
+        <div class="p-6 border-b border-gray-700">
+            <img src="https://github.com/G30IA/g30-summit-dashboard/blob/44186b90d876cbf1a86191c78bf3ff02c34299cd/G30logonova?raw=true" alt="G30 Logo" class="h-12 w-auto mb-3 object-contain" onerror="this.onerror=null; this.src='https://placehold.co/150x50/f97316/white?text=G30';">
+            <h1 class="text-xl font-bold text-gray-100 flex items-center gap-2">
+                Guia Cross-sell
+            </h1>
+            <p class="text-xs text-gray-400 mt-1">Painel interativo para CS</p>
+        </div>
+        <nav class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1">
+                <li>
+                    <button onclick="switchTab('inicio')" class="nav-btn w-full text-left px-6 py-3 border-l-4 bg-orange-500/20 border-orange-500 text-orange-400 transition-colors flex items-center gap-3 font-medium">
+                        🏠 Início & Objetivo
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('produtos')" class="nav-btn w-full text-left px-6 py-3 border-l-4 border-transparent text-gray-400 hover:bg-gray-700 transition-colors flex items-center gap-3 font-medium">
+                        📦 Produtos & Dados
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('processo')" class="nav-btn w-full text-left px-6 py-3 border-l-4 border-transparent text-gray-400 hover:bg-gray-700 transition-colors flex items-center gap-3 font-medium">
+                        🛠️ Fluxo no CRM
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('argumentos')" class="nav-btn w-full text-left px-6 py-3 border-l-4 border-transparent text-gray-400 hover:bg-gray-700 transition-colors flex items-center gap-3 font-medium">
+                        💡 Argumentos de Venda
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('suporte')" class="nav-btn w-full text-left px-6 py-3 border-l-4 border-transparent text-gray-400 hover:bg-gray-700 transition-colors flex items-center gap-3 font-medium">
+                        🆘 Suporte & Próximos
+                    </button>
+                </li>
+            </ul>
+        </nav>
+        <div class="p-4 border-t border-gray-700 text-center">
+            <span class="text-xs text-gray-500">G30 Corporate Versão 1.0</span>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto hide-scrollbar relative bg-gray-900">
+        <div id="inicio" class="content-section p-8 md:p-12 max-w-5xl mx-auto">
+            <h2 class="text-3xl font-bold text-gray-100 mb-4">Bem-vindo ao Painel de Cross-sell</h2>
+            <p class="text-lg text-gray-300 mb-8 leading-relaxed">
+                Esta seção inicial apresenta o propósito deste guia interativo. O objetivo principal é capacitar o time de Customer Success a identificar oportunidades ativas, realizar vendas de produtos adicionais da esteira G30 e registrar corretamente essas operações no CRM, gerando comissionamento e autonomia.
+            </p>
+            
+            <div class="bg-gray-800 rounded-xl shadow-sm border border-gray-700 p-8">
+                <div class="flex items-start gap-4">
+                    <div class="text-4xl">🎯</div>
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-100 mb-2">Seu Papel no Cross-sell</h3>
+                        <p class="text-gray-300 mb-4">Como CS, você é a ponte de confiança do cliente. Identificar dores e oferecer as soluções exatas no momento certo não é apenas vender, é garantir o sucesso da operação do lojista.</p>
+                        <ul class="space-y-2 text-gray-400">
+                            <li class="flex items-center gap-2"><span>✔️</span> Identificar oportunidades em calls de rotina.</li>
+                            <li class="flex items-center gap-2"><span>✔️</span> Apresentar produtos como Vitrine G30 e Maquininha G30P.</li>
+                            <li class="flex items-center gap-2"><span>✔️</span> Gerar o link de pagamento diretamente pelo CRM.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="produtos" class="content-section hidden p-8 md:p-12 max-w-5xl mx-auto">
+            <h2 class="text-3xl font-bold text-gray-100 mb-4">Portfólio de Produtos</h2>
+            <p class="text-lg text-gray-300 mb-8 leading-relaxed">
+                Aqui você encontra os detalhes técnicos, valores e o posicionamento estratégico dos produtos disponíveis para cross-sell. Utilize os dados e o gráfico comparativo abaixo para entender a viabilidade financeira da Vitrine G30 perante as mídias tradicionais.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-gray-800 rounded-xl shadow-sm border border-gray-700 p-6">
+                    <h3 class="text-2xl font-bold text-gray-100 border-b border-gray-700 pb-4 mb-4 flex items-center gap-2">
+                        <span>🚘</span> Vitrine G30
+                    </h3>
+                    <p class="text-sm font-semibold text-orange-500 uppercase tracking-wider mb-2">Parceria Autoavaliar</p>
+                    <p class="text-gray-300 mb-4">Plataforma B2B exclusiva onde apenas concessionárias e lojistas compram e vendem. Canal estratégico para giro rápido de estoque (2 a 5 dias), não apenas para carros parados.</p>
+                    
+                    <div class="bg-gray-700 rounded-lg p-4 mb-4">
+                        <h4 class="font-bold text-gray-100 mb-2">Planos e Valores (G30 Pro):</h4>
+                        <ul class="space-y-2 text-sm text-gray-300">
+                            <li class="flex justify-between items-center"><span class="text-gray-500 line-through">Bronze (1 anúncio)</span> <span class="font-medium text-gray-500">R$ 500 (Evitar)</span></li>
+                            <li class="flex justify-between items-center"><span>Prata (3 anúncios)</span> <span class="font-medium text-gray-100">R$ 1.200</span></li>
+                            <li class="flex justify-between items-center bg-orange-500/20 p-2 rounded -mx-2 px-2 border border-orange-500/30">
+                                <span class="font-bold text-orange-400">Ouro (6 anúncios)</span> 
+                                <span class="font-bold text-orange-400">R$ 2.100</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="text-sm bg-blue-900/30 text-blue-300 p-3 rounded border border-blue-800/50">
+                        <strong class="text-blue-400">🎁 Bônus (Carpago/FPL):</strong> Crédito pré-aprovado de até R$ 150.000 para compra na Autoavaliar com prioridade de acesso.
+                    </div>
+                </div>
+
+                <div class="bg-gray-800 rounded-xl shadow-sm border border-gray-700 p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-2xl font-bold text-gray-100 border-b border-gray-700 pb-4 mb-4 flex items-center gap-2">
+                            <span>💳</span> Maquininha G30P
+                        </h3>
+                        <p class="text-gray-300 mb-4">Solução de pagamentos integrada para facilitar as transações financeiras da loja parceira.</p>
+                        <div class="bg-gray-700 rounded-lg p-4">
+                            <ul class="space-y-3 text-sm text-gray-300">
+                                <li><strong class="text-gray-100">Mensalidade:</strong> R$ 157,00 (Isento se atingir R$ 30.000 em vendas/mês).</li>
+                                <li><strong class="text-gray-100">Registro no CRM:</strong> Valor Anual de <span class="font-bold text-lg text-green-400">R$ 1.884,00</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bg-gray-800 rounded-xl shadow-sm border border-gray-700 p-6 mt-4">
+                    <h3 class="text-xl font-bold text-gray-100 mb-2 text-center">Comparativo: Custo de Aquisição (CAC)</h3>
+                    <p class="text-sm text-gray-400 text-center mb-6">Por que o Plano Ouro é mais vantajoso que focar apenas em tráfego pago.</p>
+                    <div class="chart-container">
+                        <canvas id="cacChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="processo" class="content-section hidden p-8 md:p-12 max-w-5xl mx-auto">
+            <h2 class="text-3xl font-bold text-gray-100 mb-4">Passo a Passo: Do Lead ao Fechamento</h2>
+            <p class="text-lg text-gray-300 mb-8 leading-relaxed">
+                Nesta seção, estruturamos o processo operacional completo. Entenda como registrar a venda no CRM corretamente, desde a identificação do sinal de compra até a geração automatizada do link de pagamento. Clique em cada passo para expandir os detalhes.
+            </p>
+
+            <div class="space-y-4">
+                <div class="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden shadow-sm">
+                    <button onclick="toggleAccordion('step1')" class="w-full text-left p-5 bg-gray-700 hover:bg-gray-600 transition-colors flex justify-between items-center font-bold text-gray-100 text-lg">
+                        <span>1. Identificação da Oportunidade</span>
+                        <span class="text-orange-500">▼</span>
+                    </button>
+                    <div id="step1" class="p-5 border-t border-gray-700 hidden bg-gray-800">
+                        <p class="text-gray-300 mb-3">Durante o contato, fique atento às "Red Flags" (sinais de alerta) que indicam necessidade:</p>
+                        <ul class="list-disc pl-6 space-y-2 text-gray-400">
+                            <li>Cliente gastando muito com tráfego pago e convertendo pouco.</li>
+                            <li>Dificuldade em girar o estoque rapidamente.</li>
+                            <li>Necessidade de encontrar carros com ticket médio específico para repor estoque (focar em Autoavaliar e Carpago).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden shadow-sm">
+                    <button onclick="toggleAccordion('step2')" class="w-full text-left p-5 bg-gray-700 hover:bg-gray-600 transition-colors flex justify-between items-center font-bold text-gray-100 text-lg">
+                        <span>2. Criação do Card via Landing Page</span>
+                        <span class="text-orange-500">▼</span>
+                    </button>
+                    <div id="step2" class="p-5 border-t border-gray-700 hidden bg-gray-800">
+                        <div class="bg-red-900/30 text-red-400 p-3 rounded mb-4 font-medium border border-red-800/50">
+                            ⚠️ ATENÇÃO: Não crie o card direto no CRM!
+                        </div>
+                        <ol class="list-decimal pl-6 space-y-2 text-gray-400">
+                            <li>Acesse a Landing Page (LP) interna de Cross-sell.</li>
+                            <li>Preencha os dados básicos do cliente (Nome, E-mail, Telefone).</li>
+                            <li>Selecione o <strong class="text-gray-200">seu nome</strong> no campo CS responsável para garantir seu comissionamento.</li>
+                            <li>Se possível, adicione dados de estoque e volume de vendas.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden shadow-sm">
+                    <button onclick="toggleAccordion('step3')" class="w-full text-left p-5 bg-gray-700 hover:bg-gray-600 transition-colors flex justify-between items-center font-bold text-gray-100 text-lg">
+                        <span>3. Configuração Financeira no CRM</span>
+                        <span class="text-orange-500">▼</span>
+                    </button>
+                    <div id="step3" class="p-5 border-t border-gray-700 hidden bg-gray-800">
+                        <p class="text-gray-300 mb-3">Após o preenchimento da LP, o card aparece no funil <code class="bg-gray-700 px-1 rounded text-gray-200">teste fluxo de cadência</code>.</p>
+                        <ol class="list-decimal pl-6 space-y-2 text-gray-400 mb-4">
+                            <li>Abra o card e preencha os dados fiscais (CNPJ, CPF, Nome da Loja, Inscrição Estadual).</li>
+                            <li>Selecione o <strong class="text-gray-200">Produto</strong> (ex: Vitrine G30 ou G30P).</li>
+                            <li>Categoria de Pagamento: Sempre <strong class="text-gray-200">MRR</strong>.</li>
+                        </ol>
+                        <div class="bg-orange-900/20 p-4 rounded-lg border border-orange-500/30">
+                            <h4 class="font-bold text-orange-400 mb-2">⭐ Regra de Ouro dos Valores:</h4>
+                            <p class="text-orange-300 text-sm">Sempre inserir o valor total de 1 ano e definir 12 parcelas.</p>
+                            <ul class="mt-2 text-sm text-orange-200 font-mono bg-gray-800 p-2 rounded">
+                                <li>Vitrine Ouro: Valor R$ 2.100 / Parcelas: 12</li>
+                                <li>Maquininha: Valor R$ 1.884 / Parcelas: 12</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden shadow-sm">
+                    <button onclick="toggleAccordion('step4')" class="w-full text-left p-5 bg-gray-700 hover:bg-gray-600 transition-colors flex justify-between items-center font-bold text-gray-100 text-lg">
+                        <span>4. Link de Pagamento e Fechamento</span>
+                        <span class="text-orange-500">▼</span>
+                    </button>
+                    <div id="step4" class="p-5 border-t border-gray-700 hidden bg-gray-800">
+                        <ol class="list-decimal pl-6 space-y-3 text-gray-400">
+                            <li>Com todos os dados financeiros e do produto preenchidos no card, mova o card para a etapa <strong class="text-gray-200">"Fechamento"</strong> dentro do funil.</li>
+                            <li><strong class="text-gray-200">Automação:</strong> Ao mover para essa etapa, o sistema gerará automaticamente o link de pagamento e o termo de aceite, enviando-o diretamente para o WhatsApp e E-mail do cliente.</li>
+                            <li>Você também pode copiar esse link gerado no CRM e enviar manualmente para o cliente, se preferir ou se o cliente solicitar por outro canal.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="argumentos" class="content-section hidden p-8 md:p-12 max-w-5xl mx-auto">
+            <h2 class="text-3xl font-bold text-gray-100 mb-4">Quebra de Objeções (Vitrine G30)</h2>
+            <p class="text-lg text-gray-300 mb-8 leading-relaxed">
+                Consulte rapidamente esta área durante negociações para contornar as principais dúvidas e resistências dos clientes em relação à Vitrine G30 e à Autoavaliar. As respostas foram formuladas com base em dados práticos de mercado.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-sm relative overflow-hidden group">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-orange-500"></div>
+                    <h4 class="font-bold text-gray-100 text-lg mb-3">💬 "Eu nunca ouvi falar na Autoavaliar"</h4>
+                    <p class="text-gray-400">"Isso ocorre porque plataformas como Webmotors são focadas no consumidor final (B2C). A Autoavaliar é o maior portal B2B, exclusivo de logista para logista. Grandes players como Localiza e Movida usam para repasse."</p>
+                </div>
+
+                <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-sm relative overflow-hidden group">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-orange-500"></div>
+                    <h4 class="font-bold text-gray-100 text-lg mb-3">💬 "O Tráfego Pago já me atende"</h4>
+                    <p class="text-gray-400">"O plano Ouro da Vitrine custa o equivalente a R$ 350 por carro. Em muitos casos, o Custo por Aquisição (CAC) no tráfego pago é superior a R$ 600-700. A Vitrine não substitui o tráfego, ela é um canal extra, altamente qualificado e mais barato para girar rápido."</p>
+                </div>
+
+                <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-sm relative overflow-hidden group md:col-span-2">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-orange-500"></div>
+                    <h4 class="font-bold text-gray-100 text-lg mb-3">💬 "Como funciona a compra e venda lá dentro?"</h4>
+                    <p class="text-gray-400">"Funciona como um leilão/marketplace reverso. Você anuncia o carro com o valor desejado, e os logistas dão lances (com um cronômetro na tela). Quem der o lance vencedor quando o tempo acabar, leva o carro. Processo transparente e de alta velocidade."</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="suporte" class="content-section hidden p-8 md:p-12 max-w-5xl mx-auto">
+            <h2 class="text-3xl font-bold text-gray-100 mb-4 flex items-center gap-3">
+                <span class="text-4xl">🆘</span> Suporte e Próximos Passos
+            </h2>
+            <p class="text-lg text-gray-300 mb-8 leading-relaxed">
+                Esta é a seção central de suporte e roteamento pós-venda. Aqui você encontra as diretrizes de quem acionar em caso de dificuldades operacionais no CRM e o que acontece com o cliente logo após o pagamento da solução.
+            </p>
+
+            <div class="bg-gray-800 rounded-2xl shadow-md border border-gray-700 overflow-hidden">
+                <div class="bg-gray-900 p-6 text-gray-100 border-b border-gray-700">
+                    <h3 class="text-xl font-bold">Matriz de Suporte e Escalonamento</h3>
+                    <p class="text-gray-400 text-sm mt-1">Diretrizes de apoio à operação de Customer Success</p>
+                </div>
+                
+                <div class="p-6 divide-y divide-gray-700">
+                    <div class="py-4 flex flex-col md:flex-row gap-4 md:items-center">
+                        <div class="w-12 h-12 rounded-full bg-orange-900/40 flex items-center justify-center text-orange-400 text-2xl flex-shrink-0">
+                            🙋🏽‍♂️
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="text-lg font-bold text-gray-100">Dúvidas na operação e CRM</h4>
+                            <p class="text-gray-400 mt-1">É normal ter dificuldades no início por ser um processo novo. Acione o <strong class="text-gray-200">Rhay</strong> no chat ou peça para fazer a primeira venda em conjunto via call.</p>
+                        </div>
+                        <button onclick="alert('Acionando chat com Rhay... (Simulação)')" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-100 font-medium rounded transition-colors whitespace-nowrap">
+                            Chamar Rhay
+                        </button>
+                    </div>
+
+                    <div class="py-4 flex flex-col md:flex-row gap-4 md:items-center">
+                        <div class="w-12 h-12 rounded-full bg-blue-900/40 flex items-center justify-center text-blue-400 text-2xl flex-shrink-0">
+                            🤝
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="text-lg font-bold text-gray-100">Pós-venda Vitrine</h4>
+                            <p class="text-gray-400 mt-1">Após a venda e a confirmação do pagamento, o cliente cai na carteira da <strong class="text-gray-200">Mari</strong>, que cuidará de todo o onboarding e treinamento de uso técnico da plataforma Autoavaliar.</p>
+                        </div>
+                        <span class="px-3 py-1 bg-blue-900/30 text-blue-300 text-xs font-bold rounded-full border border-blue-800/50 whitespace-nowrap">Automático via Funil</span>
+                    </div>
+
+                    <div class="py-4 flex flex-col md:flex-row gap-4 md:items-center">
+                        <div class="w-12 h-12 rounded-full bg-green-900/40 flex items-center justify-center text-green-400 text-2xl flex-shrink-0">
+                            🚚
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="text-lg font-bold text-gray-100">Logística Maquininha G30P</h4>
+                            <p class="text-gray-400 mt-1">Atualmente, o envio físico do equipamento é feito e gerenciado pelo <strong class="text-gray-200">time interno</strong>, mas em um futuro próximo esse processo será direcionado e automatizado pela Pagg.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        function switchTab(tabId) {
+            const sections = document.querySelectorAll('.content-section');
+            for (let i = 0; i < sections.length; i++) {
+                sections[i].classList.add('hidden');
+            }
+            
+            document.getElementById(tabId).classList.remove('hidden');
+
+            const navBtns = document.querySelectorAll('.nav-btn');
+            for (let i = 0; i < navBtns.length; i++) {
+                navBtns[i].classList.remove('bg-orange-500/20', 'border-orange-500', 'text-orange-400');
+                navBtns[i].classList.add('border-transparent', 'text-gray-400', 'hover:bg-gray-700');
+            }
+            
+            const activeBtn = document.querySelector(`[onclick="switchTab('${tabId}')"]`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-transparent', 'text-gray-400', 'hover:bg-gray-700');
+                activeBtn.classList.add('bg-orange-500/20', 'border-orange-500', 'text-orange-400');
+            }
+
+            if(tabId === 'produtos' && !window.chartInitialized) {
+                initChart();
+                window.chartInitialized = true;
+            }
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('cacChart').getContext('2d');
+            Chart.defaults.color = '#9ca3af'; // Tailwind gray-400 for chart text
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Vitrine Ouro (Custo/Carro)', 'Tráfego Pago (CAC Médio Estimado)'],
+                    datasets: [{
+                        label: 'Custo R$',
+                        data: [350, 650],
+                        backgroundColor: ['#f97316', '#4b5563'], // Orange and Tailwind gray-600
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1f2937', // Tailwind gray-800
+                            titleColor: '#f3f4f6',
+                            bodyColor: '#f3f4f6',
+                            borderColor: '#374151',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: '#374151' // Tailwind gray-700
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#374151' // Tailwind gray-700
+                            },
+                            ticks: {
+                                callback: function(value, index, values) {
+                                    return 'R$ ' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function toggleAccordion(id) {
+                const el = document.getElementById(id);
+                if (el.classList.contains('hidden')) {
+                    el.classList.remove('hidden');
+                    el.previousElementSibling.querySelector('span:last-child').style.transform = 'rotate(180deg)';
+                    el.previousElementSibling.querySelector('span:last-child').style.transition = 'transform 0.3s ease';
+                } else {
+                    el.classList.add('hidden');
+                    el.previousElementSibling.querySelector('span:last-child').style.transform = 'rotate(0deg)';
+                }
+            }
+
+            window.onload = function() {
+                switchTab('inicio');
+            };
+    </script>
+</body>
+</html>
